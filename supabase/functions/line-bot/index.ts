@@ -142,6 +142,15 @@ async function handleText(
   }
   if (text === "便當選項" || text === "訂便當") return replyLunchCard(replyToken, member);
   if (text === "下午茶選項" || text === "點下午茶") return replyTeaCard(replyToken, member);
+  // 圖文選單下排：找行政、叫快遞只回提示，同事接著打的內容會變成待辦
+  if (text === "找行政") {
+    await line.reply(replyToken, [line.text("請直接打字說明要請行政處理的事，例如：\n「下午三點前幫我把報告書送到建築師事務所」\n\n送出後會轉給行政，處理完會通知你。", menu)]);
+    return;
+  }
+  if (text === "叫快遞") {
+    await line.reply(replyToken, [line.text("請複製下面格式，填好後整段傳出：\n\n叫快遞\n收件人：\n地址：\n電話：\n寄送物品：\n案件編號：\n希望寄出時間：", menu)]);
+    return;
+  }
   if (text === "消耗品領用" || text === "消耗品") {
     await line.reply(replyToken, [liffButton(LIFF_ID, "supply", "消耗品領用", "選要拿的文具、耗材和數量，送出後行政會準備。")]);
     return;
