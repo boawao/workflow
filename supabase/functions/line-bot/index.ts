@@ -154,7 +154,7 @@ async function handleText(
   if (text === "便當選項" || text === "訂便當") return replyLunchCard(replyToken, member);
   if (text === "下午茶選項" || text === "點下午茶") return replyTeaCard(replyToken, member);
   // 圖文選單下排：只回填寫格式或提示，同事接著傳的內容會變成待辦
-  const form = FORMS[text];
+  const form = Object.hasOwn(FORMS, text) ? FORMS[text] : null;
   if (form) {
     await line.reply(replyToken, [line.text(form, menu)]);
     return;

@@ -4,7 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const LIFF_ID = Deno.env.get("LIFF_ID") ?? "2012305512-yLtyBZVn";
-const IMAGE_URL = "https://raw.githubusercontent.com/boawao/workflow/claude/wonderful-hypatia-fvh08b/liff/richmenu.png";
+const IMAGE_URL = "https://raw.githubusercontent.com/boawao/workflow/f5a996e/liff/richmenu.png";
 const NAME = "點餐";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
