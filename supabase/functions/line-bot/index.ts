@@ -39,9 +39,20 @@ const MEMBER_HELP = `【可以這樣用】
 便當選項：選今天的便當（沒選就不訂）
 下午茶選項：選本週下午茶
 消耗品領用：選要拿的文具、耗材和數量
-有事要找行政：直接打字說明，例如
+防綜／性能報告書、借用：按選單會給填寫格式，填好整段傳出
+其他臨時交辦：直接打字說明，例如
 「明天上午幫我叫快遞寄報告書到建築師事務所」
 訊息會轉給行政，處理完會通知你。`;
+
+const OTHER_PROMPT = "請直接打字說明要請行政處理的事，例如：\n「下午三點前幫我把報告書送到建築師事務所」\n「明天十點大會議室要開會，請幫忙開冷氣和投影機」\n\n送出後會轉給行政，處理完會通知你。";
+
+// 圖文選單按鈕送出的文字 → 回覆的填寫格式
+const FORMS: Record<string, string> = {
+  報告書: "請複製下面格式，填好後整段傳出：\n\n防綜／性能報告書\n案件名稱：\n類型（防綜／性能）：\n需要（裝訂／送裝訂廠／寄送）：\n份數：\n寄送對象與地址：\n希望完成時間：",
+  借用: "請複製下面格式，填好後整段傳出：\n\n借用\n物品（筆電／會議物品／公務車）：\n借用時間：\n歸還時間：\n用途：",
+  其他交辦: OTHER_PROMPT,
+  找行政: OTHER_PROMPT,
+};
 
 // deno-lint-ignore no-explicit-any
 type LineEvent = Record<string, any>;
@@ -142,9 +153,10 @@ async function handleText(
   }
   if (text === "便當選項" || text === "訂便當") return replyLunchCard(replyToken, member);
   if (text === "下午茶選項" || text === "點下午茶") return replyTeaCard(replyToken, member);
-  // 圖文選單下排：找行政、叫快遞只回提示，同事接著打的內容會變成待辦
-  if (text === "找行政") {
-    await line.reply(replyToken, [line.text("請直接打字說明要請行政處理的事，例如：\n「下午三點前幫我把報告書送到建築師事務所」\n\n送出後會轉給行政，處理完會通知你。", menu)]);
+  // 圖文選單下排：只回填寫格式或提示，同事接著傳的內容會變成待辦
+  const form = FORMS[text];
+  if (form) {
+    await line.reply(replyToken, [line.text(form, menu)]);
     return;
   }
   if (text === "叫快遞") {

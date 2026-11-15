@@ -1,4 +1,4 @@
-// 建立六格圖文選單（便當選項／下午茶選項／消耗品領用／找行政／叫快遞／說明）並設為所有人的預設選單
+// 建立六格圖文選單（便當／午茶／消耗品領用／防綜・性能報告書／借用／其他臨時交辦）並設為所有人的預設選單
 // 由資料庫用 pg_net 呼叫一次（驗證 x-cron-secret）；重跑會先刪掉舊的同名選單
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -36,9 +36,9 @@ Deno.serve(async (req) => {
         { bounds: { x: 0, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "便當選項", uri: `https://liff.line.me/${LIFF_ID}?tab=lunch` } },
         { bounds: { x: 833, y: 0, width: 834, height: 843 }, action: { type: "uri", label: "下午茶選項", uri: `https://liff.line.me/${LIFF_ID}?tab=tea` } },
         { bounds: { x: 1667, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "消耗品領用", uri: `https://liff.line.me/${LIFF_ID}?tab=supply` } },
-        { bounds: { x: 0, y: 843, width: 833, height: 843 }, action: { type: "message", label: "找行政", text: "找行政" } },
-        { bounds: { x: 833, y: 843, width: 834, height: 843 }, action: { type: "message", label: "叫快遞", text: "叫快遞" } },
-        { bounds: { x: 1667, y: 843, width: 833, height: 843 }, action: { type: "message", label: "說明", text: "說明" } },
+        { bounds: { x: 0, y: 843, width: 833, height: 843 }, action: { type: "message", label: "防綜／性能報告書", text: "報告書" } },
+        { bounds: { x: 833, y: 843, width: 834, height: 843 }, action: { type: "message", label: "借用", text: "借用" } },
+        { bounds: { x: 1667, y: 843, width: 833, height: 843 }, action: { type: "message", label: "其他臨時交辦", text: "其他交辦" } },
       ],
     }),
   });
