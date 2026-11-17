@@ -139,6 +139,7 @@ let data = null;
 let tab = ["tea", "supply"].includes(new URLSearchParams(location.search).get("tab")) ? new URLSearchParams(location.search).get("tab") : "lunch";
 let supplyQty = {}; // 消耗品：{ 品項 id: 數量 }
 let picked = null; // 便當：{ item: id } | "skip"
+let lunchNote = null; // 便當備註草稿；null = 還沒改過
 let pickedTea = {}; // 下午茶：{ 分組: { item: id } }，或 { "": "skip" }
 let idToken = "";
 
@@ -206,7 +207,9 @@ function render() {
     }
     rows.push(option({ cls: "skip", name: "今天不訂", price: null, checked: picked ? isPicked("skip") : sec.current === "不訂", choice: "skip" }));
     main.innerHTML = `<div class="meta"><h2>${esc(sec.key)} 便當</h2><span>10:15 前選好，沒選就不訂</span></div>
-      <div class="list" role="radiogroup">${rows.join("")}</div>`;
+      <div class="list" role="radiogroup">${rows.join("")}</div>
+      <label class="grp" for="lunch-note">備註</label>
+      <textarea class="note" id="lunch-note" placeholder="可不填，例如：飯少、不要辣、加荷包蛋" maxlength="100">${esc(lunchNote ?? sec.note ?? "")}</textarea>`;
   } else {
     // 下午茶：依分組（例如 餅／飲料）各選一項
     const cur = sec.current || {};
@@ -229,8 +232,22 @@ function render() {
       ${blocks.join("")}<div class="list" style="margin-top:14px">${skip}</div>`;
   }
   $("status").innerHTML = current ? `目前：<b>${esc(current)}</b>` : (sec ? "尚未選擇" : "");
-  $("submit").disabled = tab === "lunch" ? !picked : !Object.keys(pickedTea).length;
+  $("submit").disabled = tab === "lunch" ? !canSubmitLunch() : !Object.keys(pickedTea).length;
 }
+
+// 便當：選了品項，或已經點過、只改備註
+function canSubmitLunch() {
+  const sec = data && data.lunch;
+  if (!sec || sec.closed) return false;
+  if (picked) return true;
+  return lunchNote !== null && lunchNote !== (sec.note || "") && !!sec.current && sec.current !== "不訂";
+}
+
+$("main").addEventListener("input", (e) => {
+  if (e.target.id !== "lunch-note") return;
+  lunchNote = e.target.value;
+  $("submit").disabled = !canSubmitLunch();
+});
 
 document.querySelector(".tabs").addEventListener("click", (e) => {
   const b = e.target.closest(".tab");
@@ -238,6 +255,7 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
   tab = b.dataset.tab;
   picked = null;
   pickedTea = {};
+  lunchNote = null;
   render();
 });
 
@@ -279,14 +297,20 @@ $("submit").addEventListener("click", async () => {
     render();
     return;
   }
-  const choices = tab === "lunch" ? (picked ? [picked] : []) : Object.values(pickedTea);
+  let choices = Object.values(pickedTea);
+  if (tab === "lunch") {
+    // 只改備註：沿用目前點的品項
+    const keep = data.lunch.items.find((it) => it.name === data.lunch.current);
+    choices = picked ? [picked] : keep ? [{ item: keep.id }] : [];
+  }
   if (!choices.length) return;
+  const note = tab === "lunch" ? ($("lunch-note")?.value || "") : "";
   $("submit").disabled = true;
   const messages = [];
   let failed = false;
   try {
     for (const choice of choices) {
-      const r = await api("order", { method: "POST", body: JSON.stringify({ kind: tab, choice }) });
+      const r = await api("order", { method: "POST", body: JSON.stringify({ kind: tab, choice, note }) });
       messages.push(r.message);
       if (!r.ok) { failed = true; break; }
     }
@@ -294,6 +318,7 @@ $("submit").addEventListener("click", async () => {
     data = await api("menu");
     picked = null;
     pickedTea = {};
+    lunchNote = null;
   } catch (err) {
     messages.push(err.message);
     failed = true;

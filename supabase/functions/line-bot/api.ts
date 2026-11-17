@@ -60,6 +60,7 @@ export async function handleApi(req: Request, path: string): Promise<Response> {
         key: date,
         items: lunchItems.map(({ id, name, price }) => ({ id, name, price })),
         current: lunchMine?.item_name ?? null,
+        note: lunchMine?.note ?? "",
         last: member.lunch_default,
         closed: lunchClosed,
       },
@@ -151,7 +152,8 @@ export async function handleApi(req: Request, path: string): Promise<Response> {
       : Number.isInteger(raw?.item) ? { item: raw.item } : null;
     if (!choice) return json({ error: "choice 錯誤" }, 400);
     const key = kind === "lunch" ? db.todayTaipei() : String((await db.openTeaRound())?.id ?? "");
-    const result = await submitOrder(member, kind, key, choice);
+    const note = typeof body.note === "string" ? body.note : "";
+    const result = await submitOrder(member, kind, key, choice, note);
     return json(result, result.ok ? 200 : 409);
   }
 

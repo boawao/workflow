@@ -137,7 +137,7 @@ function orderBlock(lines, emptyText) {
   for (const l of lines) counts.set(l.item, (counts.get(l.item) || 0) + 1);
   const byItem = [...counts].sort((a, b) => b[1] - a[1])
     .map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span class="n">× ${v}</span></div>`).join("");
-  const byPerson = lines.map((l) => `<div class="row"><span>${esc(l.name || "（未命名）")}</span><span class="n">${esc(l.item)}${l.carried ? ' <span class="carried">照舊</span>' : ""}</span></div>`).join("");
+  const byPerson = lines.map((l) => `<div class="row"><span>${esc(l.name || "（未命名）")}</span><span class="n">${esc(l.item)}${l.carried ? ' <span class="carried">照舊</span>' : ""}${l.note ? `<br><span class="carried">備註：${esc(l.note)}</span>` : ""}</span></div>`).join("");
   return `<div class="card total"><span>共 ${lines.length} 份</span><span>$${sum(lines)}</span></div>
     <section><h2>依品項</h2><div class="card rows">${byItem}</div></section>
     <section><h2>依人</h2><div class="card rows">${byPerson}</div></section>`;

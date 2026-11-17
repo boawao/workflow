@@ -9,6 +9,7 @@ export async function submitOrder(
   kind: "lunch" | "tea",
   key: string,
   choice: Choice,
+  note = "",
 ): Promise<{ ok: boolean; message: string; item?: string }> {
   if (kind === "lunch" && key !== db.todayTaipei()) {
     return { ok: false, message: "這張是之前的便當單，請重新開啟今天的選單。" };
@@ -40,13 +41,14 @@ export async function submitOrder(
     grp = item.grp;
   }
 
-  await db.placeOrder({ kind, order_key: key, user_id: member.user_id, item_name: itemName, price, grp });
+  const memo = kind === "lunch" && itemName !== "不訂" ? note.trim().slice(0, 100) : "";
+  await db.placeOrder({ kind, order_key: key, user_id: member.user_id, item_name: itemName, price, grp, note: memo });
   const label = kind === "lunch" ? "便當" : "下午茶";
   return {
     ok: true,
     item: itemName,
     message: itemName === "不訂"
       ? `好的，這次${label}不幫你訂。`
-      : `已登記${label}${grp ? `（${grp}）` : ""}：${itemName}${price != null ? ` $${price}` : ""}`,
+      : `已登記${label}${grp ? `（${grp}）` : ""}：${itemName}${price != null ? ` $${price}` : ""}${memo ? `\n備註：${memo}` : ""}`,
   };
 }

@@ -212,8 +212,9 @@ export async function placeOrder(o: {
   item_name: string;
   price: number | null;
   grp?: string;
+  note?: string;
 }): Promise<void> {
-  const row = { ...o, grp: o.grp ?? "" };
+  const row = { ...o, grp: o.grp ?? "", note: o.note ?? "" };
   const mine = () => db.from("orders").delete().eq("kind", o.kind).eq("order_key", o.order_key).eq("user_id", o.user_id);
   // 下午茶「這次不點」取代所有分組的選擇；選了品項就拿掉「不訂」
   if (o.kind === "tea" && o.item_name === "不訂") check(await mine());
@@ -228,7 +229,7 @@ export async function myOrder(kind: "lunch" | "tea", orderKey: string, userId: s
   return check(
     await db.from("orders").select("*").eq("kind", kind).eq("order_key", orderKey)
       .eq("user_id", userId).maybeSingle(),
-  ) as { item_name: string; price: number | null } | null;
+  ) as { item_name: string; price: number | null; note: string } | null;
 }
 
 // 我這次下午茶各組的選擇：{ 餅: "豬肉餡餅", 飲料: "…" }；選了不點則是 { "": "不訂" }
@@ -294,18 +295,19 @@ export interface SummaryLine {
   item: string;
   price: number | null;
   carried: boolean; // 沒點，沿用上次
+  note?: string; // 便當備註
 }
 
 // 便當：只算今天有選的人；沒選或選「不訂」的都不訂
 export async function lunchSummary(date: string): Promise<SummaryLine[]> {
   const orders = check(
-    await db.from("orders").select("user_id,item_name,price").eq("kind", "lunch").eq("order_key", date),
-  ) as { user_id: string; item_name: string; price: number | null }[];
+    await db.from("orders").select("user_id,item_name,price,note").eq("kind", "lunch").eq("order_key", date),
+  ) as { user_id: string; item_name: string; price: number | null; note: string }[];
   const members = check(await db.from("members").select("user_id,name")) as Member[];
   const nameOf = new Map(members.map((m) => [m.user_id, m.name]));
   return orders
     .filter((o) => o.item_name !== "不訂")
-    .map((o) => ({ name: nameOf.get(o.user_id) ?? "", item: o.item_name, price: o.price, carried: false }));
+    .map((o) => ({ name: nameOf.get(o.user_id) ?? "", item: o.item_name, price: o.price, carried: false, note: o.note }));
 }
 
 // 下午茶：每份品項一行（同一人點餅＋飲料就是兩行）

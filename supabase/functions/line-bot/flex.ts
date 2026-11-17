@@ -283,6 +283,6 @@ export function summaryText(title: string, lines: SummaryLine[]): string {
     total += l.price ?? 0;
   }
   const byItem = [...counts].map(([k, v]) => `・${k} × ${v}`).join("\n");
-  const byPerson = lines.map((l) => `${l.name || "（未命名）"}：${l.item}${l.carried ? "（照舊）" : ""}`).join("\n");
+  const byPerson = lines.map((l) => `${l.name || "（未命名）"}：${l.item}${l.carried ? "（照舊）" : ""}${l.note ? `（備註：${l.note}）` : ""}`).join("\n");
   return `${title}\n共 ${lines.length} 份${total ? `，合計 $${total}` : ""}\n\n${byItem}\n\n${byPerson}`;
 }
