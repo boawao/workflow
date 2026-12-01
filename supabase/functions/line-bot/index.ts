@@ -8,12 +8,13 @@ import { analyzeMessage } from "./ai.ts";
 import { handleApi } from "./api.ts";
 import * as db from "./db.ts";
 import { liffButton, orderCard, summaryText, todoCard, todoList } from "./flex.ts";
+import { amountLabel, giftListText, monthDay, parseDate } from "./gift.ts";
 import * as line from "./line.ts";
 import { submitOrder } from "./order.ts";
 
 const LIFF_ID = Deno.env.get("LIFF_ID") ?? "2012305512-yLtyBZVn";
 
-const OWNER_MENU = ["待辦", "便當統計", "下午茶統計", "說明"];
+const OWNER_MENU = ["待辦", "便當統計", "下午茶統計", "禮物一覽", "說明"];
 const MEMBER_MENU = ["便當選項", "下午茶選項", "說明"];
 
 const OWNER_HELP = `【行政專用指令】
@@ -26,6 +27,9 @@ const OWNER_HELP = `【行政專用指令】
 設定下午茶 店名｜珍奶 60／紅茶拿鐵 55
 截止下午茶：關閉本週下午茶並給彙總
 催下午茶：提醒還沒點的同事
+禮物一覽：聖誕禮物繳交一覽（12/11 前 $200，之後 $200+50）
+禮物繳交 王小明 12/12：登記繳交，日期不寫就是今天；可一次登記多人「禮物繳交 王小明、陳小華」
+取消禮物 王小明：刪掉登記
 
 同事傳來的訊息都會自動整理成待辦並通知你；沒寫期限的，系統會先問對方 3 小時內可不可以。
 週一到週五 8、11、15 點會推播未完成待辦。`;
@@ -258,6 +262,8 @@ async function handleOwnerCommand(replyToken: string, text: string, member: db.M
     return true;
   }
 
+  if (await handleGiftCommand(replyToken, text)) return true;
+
   const setLunch = text.match(/^設定便當\s+(.+)$/s);
   if (setLunch) {
     const items = parseItems(setLunch[1]);
@@ -273,6 +279,52 @@ async function handleOwnerCommand(replyToken: string, text: string, member: db.M
     await line.reply(replyToken, [
       line.text(`下午茶已開放：${round.store}\n${items.map((i) => `・${i.name}${i.price != null ? ` $${i.price}` : ""}`).join("\n")}\n\n同事按「下午茶選項」就能選。可用「催下午茶」提醒還沒點的人。`, OWNER_MENU),
     ]);
+    return true;
+  }
+
+  return false;
+}
+
+// ---------- 聖誕禮物繳交 ----------
+
+async function giftList(year: number, today: string): Promise<string> {
+  const subs = await db.giftSubmissions(year);
+  return giftListText(year, subs, await db.giftMissing(subs), today);
+}
+
+async function handleGiftCommand(replyToken: string, text: string): Promise<boolean> {
+  const today = db.todayTaipei();
+  const year = Number(today.slice(0, 4));
+
+  if (/^(禮物一覽|禮物繳交一覽|聖誕禮物(繳交一覽)?)$/.test(text)) {
+    await line.reply(replyToken, [line.text(await giftList(year, today), OWNER_MENU)]);
+    return true;
+  }
+
+  // 禮物繳交 王小明、陳小華 12/12
+  const submit = text.match(/^(?:禮物繳交|繳交禮物|交禮物)\s+(.+)$/s);
+  if (submit) {
+    const parts = submit[1].split(/[\s、，,／/]+/).filter(Boolean);
+    const date = parseDate(parts[parts.length - 1], year);
+    const names = date ? parts.slice(0, -1) : parts;
+    const on = date ?? today;
+    if (!names.length) {
+      await line.reply(replyToken, [line.text("請寫名字，例如：禮物繳交 王小明 12/12")]);
+      return true;
+    }
+    for (const n of names) await db.recordGift(year, n, on);
+    const done = `已登記 ${monthDay(on)} 繳交：${names.join("、")}（每人 ${amountLabel(year, on)}）`;
+    await line.reply(replyToken, [line.text(done), line.text(await giftList(year, today), OWNER_MENU)]);
+    return true;
+  }
+
+  const cancel = text.match(/^(?:取消禮物|禮物取消)\s+(.+)$/s);
+  if (cancel) {
+    const names = cancel[1].split(/[\s、，,／/]+/).filter(Boolean);
+    const removed: string[] = [];
+    for (const n of names) if (await db.removeGift(year, n)) removed.push(n);
+    const msg = removed.length ? `已取消登記：${removed.join("、")}` : `找不到 ${names.join("、")} 的繳交紀錄。`;
+    await line.reply(replyToken, [line.text(msg), line.text(await giftList(year, today), OWNER_MENU)]);
     return true;
   }
 

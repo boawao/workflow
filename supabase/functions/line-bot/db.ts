@@ -261,3 +261,46 @@ export async function teaMissing(roundId: number): Promise<Member[]> {
   const members = check(await db.from("members").select("*").eq("is_owner", false)) as Member[];
   return members.filter((m) => !done.has(m.user_id));
 }
+
+// ---------- 聖誕禮物 ----------
+
+export interface GiftSubmission {
+  id: number;
+  year: number;
+  name: string;
+  user_id: string | null;
+  submitted_on: string; // YYYY-MM-DD
+}
+
+export async function giftSubmissions(year: number): Promise<GiftSubmission[]> {
+  return check(await db.from("gift_submissions").select("*").eq("year", year)) as GiftSubmission[];
+}
+
+// 同一年同一個名字只記一筆，重登會改日期
+export async function recordGift(year: number, name: string, date: string): Promise<GiftSubmission> {
+  const member = check(
+    await db.from("members").select("user_id").eq("name", name).limit(1).maybeSingle(),
+  ) as { user_id: string } | null;
+  return check(
+    await db.from("gift_submissions").upsert(
+      { year, name, user_id: member?.user_id ?? null, submitted_on: date },
+      { onConflict: "year,name" },
+    ).select().single(),
+  ) as GiftSubmission;
+}
+
+export async function removeGift(year: number, name: string): Promise<GiftSubmission | null> {
+  return check(
+    await db.from("gift_submissions").delete().eq("year", year).eq("name", name).select().maybeSingle(),
+  ) as GiftSubmission | null;
+}
+
+// 還沒交禮物的同事（不含秘書本人）
+export async function giftMissing(subs: GiftSubmission[]): Promise<Member[]> {
+  const ids = new Set(subs.map((s) => s.user_id).filter(Boolean));
+  const names = new Set(subs.map((s) => s.name));
+  const members = check(
+    await db.from("members").select("*").eq("is_owner", false).order("created_at"),
+  ) as Member[];
+  return members.filter((m) => !ids.has(m.user_id) && !names.has(m.name));
+}
